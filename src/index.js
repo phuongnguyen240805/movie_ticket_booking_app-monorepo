@@ -2,14 +2,15 @@ import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
 import 'dotenv/config';
-import connectDB from './configs/db.js';
 import { clerkMiddleware } from '@clerk/express'
-import routes from './routes/index.js';
 import { serve } from "inngest/express";
+
+import connectDB from './configs/db.js';
+import routes from './routes/index.js';
 import { inngest, functions } from "./inngest/index.js";
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
 await connectDB();
 
@@ -23,7 +24,7 @@ app.use(clerkMiddleware())
 routes(app);
 app.use('api/inngest', serve({ client: inngest, functions }));
 
-
+// Localhost
 app.listen(port, () => {
-    console.log(`App listening on port http://localhost:${port}`)
+    console.log(`App listening on port http://localhost:${port}/api/movie-bookings`)
 });
