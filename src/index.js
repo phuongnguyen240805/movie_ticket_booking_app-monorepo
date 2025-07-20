@@ -22,7 +22,7 @@ app.use(clerkMiddleware())
 
 // API routes
 routes(app);
-app.use('api/inngest', serve({ client: inngest, functions }));
+app.use('/api/inngest', serve({ client: inngest, functions }));
 
 // Localhost
 app.listen(port, () => {
