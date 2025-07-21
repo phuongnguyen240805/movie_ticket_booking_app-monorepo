@@ -12,6 +12,7 @@ import { inngest, functions } from "./inngest/index.js";
 const app = express();
 const port = process.env.PORT || 3000;
 
+// connect db
 await connectDB();
 
 // Middleware
@@ -26,5 +27,5 @@ app.use('/api/inngest', serve({ client: inngest, functions }));
 
 // Localhost
 app.listen(port, () => {
-    console.log(`App listening on port http://localhost:${port}/api/movie-bookings`)
+    console.log(`App listening on port http://localhost:${port}`);
 });

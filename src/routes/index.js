@@ -1,8 +1,13 @@
-import userRoutes from "./client/userRoutes.js";
+import showRouter from "./showRoutes.js";
 
 const routes = (app) => {
-    // [GET]: /api/movie-bookings
-    app.use('/api/movie-bookings', userRoutes);
+    // check server
+    app.get('/api/health', (req, res) => {
+        res.status(200).json({ success: true, message: 'Server is healthy' });
+    });
+
+    // [GET]: /api/show
+    app.use('/api/show', showRouter);
 }
 
 export default routes;
