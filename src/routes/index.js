@@ -1,4 +1,6 @@
+import bookingRouter from "./bookingRoutes.js";
 import showRouter from "./showRoutes.js";
+import adminRouter from "./adminRoutes.js";
 
 const routes = (app) => {
     // check server
@@ -8,6 +10,12 @@ const routes = (app) => {
 
     // [GET]: /api/show
     app.use('/api/show', showRouter);
+
+    // [GET]: /api/booking
+    app.use('/api/booking', bookingRouter);
+
+    // [GET]: /api/admin
+    app.use('/api/admin', adminRouter);
 }
 
 export default routes;
