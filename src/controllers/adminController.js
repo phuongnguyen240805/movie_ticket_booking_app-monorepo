@@ -30,6 +30,32 @@ class AdminController {
         };
     };
 
+    // [GET]: /all-shows
+    async getAllShows(req, res) {
+        try {
+            const shows = await Show.find({ showDateTime: { $gte: new Date() } }).populate('movie').sort({ showDateTime: 'asc' });
+
+            return res.json({ success: true, shows });
+        } catch (error) {
+            console.log(error.message);
+            return res.json({ success: false, message: error.message });
+        };
+    };
+
+    // [GET]: /all-bookings
+    async getAllBookings(req, res) {
+        try {
+            const bookings = await Booking.find({}).populate('user').populate({
+                path: 'show',
+                populate: { path: 'movie' },
+            }).sort({ createdAt: 'desc' });
+
+            return res.json({ success: true, bookings });
+        } catch (error) {
+            console.log(error.message);
+            return res.json({ success: false, message: error.message });
+        };
+    };
 };
 
 export default new AdminController();
