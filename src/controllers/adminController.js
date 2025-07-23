@@ -1,3 +1,4 @@
+import { getVNNowUTC } from "../libs/dateHelper.js";
 import Booking from "../models/Booking.js";
 import Show from "../models/Show.js";
 import User from "../models/User.js";
@@ -12,8 +13,7 @@ class AdminController {
     async getDashboardData(req, res) {
         try {
             const bookings = await Booking.find({ isPaid: true });
-            const activeShows = await Show.find({ showDateTime: { $gte: new Date() } }).populate('movie');
-
+            const activeShows = await Show.find({ showDateTime: { $gte: getVNNowUTC() } }).populate('movie');
             const totalUser = await User.countDocuments();
 
             const dashboardData = {
@@ -33,7 +33,7 @@ class AdminController {
     // [GET]: /all-shows
     async getAllShows(req, res) {
         try {
-            const shows = await Show.find({ showDateTime: { $gte: new Date() } }).populate('movie').sort({ showDateTime: 'asc' });
+            const shows = await Show.find({ showDateTime: { $gte: getVNNowUTC() } }).populate('movie').sort({ showDateTime: 'asc' });
 
             return res.json({ success: true, shows });
         } catch (error) {

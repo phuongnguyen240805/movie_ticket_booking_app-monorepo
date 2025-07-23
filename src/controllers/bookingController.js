@@ -41,7 +41,7 @@ class BookingController {
                 bookedSeats: selectedSeats,
             });
 
-            selectedSeats.map(seat => {
+            selectedSeats.forEach(seat => {
                 showData.occupiedSeats[seat] = userId;
             });
 
@@ -49,7 +49,7 @@ class BookingController {
             await showData.save();
 
             // Stripe Gateway Initialize
-            return res.json({ success: true, message: 'Booked succesfully' });
+            return res.json({ success: true, message: 'Booked succesfully', bookingData: booking });
         } catch (error) {
             console.log(error.message);
             return res.json({ success: false, message: error.message });
@@ -69,7 +69,6 @@ class BookingController {
             return res.json({ success: false, message: error.message });
         };
     };
-
 };
 
 export default new BookingController();

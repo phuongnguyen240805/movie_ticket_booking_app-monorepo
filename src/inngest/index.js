@@ -9,7 +9,7 @@ export const inngest = new Inngest({ id: "movie-ticket-bookings" });
 const syncUserCreation = inngest.createFunction(
     { id: "sync-user-from-clerk" },
     { event: "clerk/user.created" },
-    async ({ event, step }) => {
+    async ({ event }) => {
         try {
             const {
                 id,
@@ -26,7 +26,7 @@ const syncUserCreation = inngest.createFunction(
             };
             await User.create(userData);
         } catch (error) {
-            console.error("Error creating user:", error);
+            console.error("Error creating user:", error.message);
         }
     },
 );
@@ -35,12 +35,12 @@ const syncUserCreation = inngest.createFunction(
 const syncUserDeletion = inngest.createFunction(
     { id: "delete-user-with-clerk" },
     { event: "clerk/user.deleted" },
-    async ({ event, step }) => {
+    async ({ event }) => {
         try {
             const { id } = event.data;
             await User.findByIdAndDelete(id);
         } catch (error) {
-            console.error("Error deleting user:", error);
+            console.error("Error deleting user:", error.message);
         }
     },
 );
@@ -49,7 +49,7 @@ const syncUserDeletion = inngest.createFunction(
 const syncUserUpdation = inngest.createFunction(
     { id: "update-user-from-clerk" },
     { event: "clerk/user.updated" },
-    async ({ event, step }) => {
+    async ({ event }) => {
         try {
             const {
                 id,
@@ -66,7 +66,7 @@ const syncUserUpdation = inngest.createFunction(
             };
             await User.findByIdAndUpdate(id, userData);
         } catch (error) {
-            console.error("Error updating user:", error);
+            console.error("Error updating user:", error.message);
         }
     },
 );

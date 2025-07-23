@@ -5,8 +5,8 @@ const userRouter = express.Router();
 
 userRouter.get('/bookings', UserController.getUserBookings);
 
-// userRouter.get('/now-playing', UserController.getNowPlayingMovies);
+userRouter.post('/update-favorite', UserController.updateFavorite);
 
-userRouter.post('/favorites/:movieId', UserController.updateFavorite);
+userRouter.get('/favorites', UserController.getFavorites);
 
 export default userRouter;

@@ -1,16 +1,14 @@
-import axios from "axios";
 import Movie from "../models/Movie.js";
 import Show from "../models/Show.js";
+import { convertVNTimeToUTC, getVNNowUTC, toVNDateTime } from "../libs/dateHelper.js";
+import tmdbRequest from "../utils/tmdbRequest.js";
 
 class ShowController {
 
     // [GET]: /now-playing
     async getNowPlayingMovies(req, res) {
         try {
-            const { data } = await axios.get('https://api.themoviedb.org/3/movie/now_playing', {
-                method: 'GET',
-                headers: { Authorization: `Bearer ${process.env.TMDB_API_KEY}` }
-            });
+            const { data } = await tmdbRequest.get('/movie/now_playing');
             const movies = data.results;
 
             return res.json({ success: true, movies });
@@ -30,15 +28,9 @@ class ShowController {
                 // Fetch movie details and credits from TMDB API
                 const [movieDetailsResponse, movieCreditsResponse] = await Promise.all([
                     // get details
-                    axios.get(`https://api.themoviedb.org/3/movie/${movieId}`, {
-                        method: 'GET',
-                        headers: { Authorization: `Bearer ${process.env.TMDB_API_KEY}` }
-                    }),
+                    tmdbRequest.get(`/movie/${movieId}`),
                     // get credits
-                    axios.get(`https://api.themoviedb.org/3/movie/${movieId}/credits`, {
-                        method: 'GET',
-                        headers: { Authorization: `Bearer ${process.env.TMDB_API_KEY}` }
-                    }),
+                    tmdbRequest.get(`/movie/${movieId}/credits`),
                 ]);
                 const movieApiData = movieDetailsResponse.data;
                 const movieCreditsData = movieCreditsResponse.data;
@@ -63,18 +55,24 @@ class ShowController {
 
             // =========================================
             const showsToCreate = [];
-            showsInput.forEach(show => {
+            for (const show of showsInput) {
                 const showDate = show.date;
-                show.time.forEach(time => {
+                for (const time of show.time) {
                     const dateTimeString = `${showDate}T${time}`;
-                    showsToCreate.push({
+                    const showDateTime = convertVNTimeToUTC(dateTimeString);
+
+                    const exists = await Show.findOne({ movie: movieId, showDateTime });
+                    if (exists) continue;
+
+                    const showInfo = {
                         movie: movieId,
-                        showDateTime: new Date(dateTimeString),
+                        showDateTime,
                         showPrice,
                         occupiedSeats: {},
-                    });
-                });
-            });
+                    };
+                    showsToCreate.push(showInfo);
+                }
+            }
 
             if (showsToCreate.length > 0) {
                 // Add shows movie to the DB
@@ -95,7 +93,7 @@ class ShowController {
         try {
             // find upcoming shows (Lấy tất cả suất chiếu từ hiện tại trở đi)
             const upcomingShows = await Show.find({
-                showDateTime: { $gte: new Date() }
+                showDateTime: { $gte: getVNNowUTC() }
             }).populate('movie').sort({ showDateTime: 'asc' });
 
             // filter unique movies
@@ -116,7 +114,7 @@ class ShowController {
             // Lấy tất cả suất chiếu từ hiện tại trở đi
             const shows = await Show.find({
                 movie: movieId,
-                showDateTime: { $gte: new Date() }
+                showDateTime: { $gte: getVNNowUTC() }
             });
 
             const movie = await Movie.findById(movieId);
@@ -129,7 +127,7 @@ class ShowController {
                 };
 
                 dateTime[date].push({
-                    time: show.showDateTime,
+                    time: toVNDateTime(show.showDateTime),
                     showId: show._id,
                 });
             });

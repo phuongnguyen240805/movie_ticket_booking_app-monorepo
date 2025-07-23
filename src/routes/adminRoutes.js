@@ -1,6 +1,6 @@
 import express from "express";
 import AdminController from "../controllers/adminController.js";
-import { protectAdmin } from "../middleware/auth.js";
+import { protectAdmin } from "../middlewares/auth.js";
 
 const adminRouter = express.Router();
 
