@@ -22,7 +22,7 @@ class AdminController {
                 activeShows,
                 totalUser
             };
-
+            
             return res.json({ success: true, dashboardData });
         } catch (error) {
             console.log(error.message);

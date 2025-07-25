@@ -1,28 +1,28 @@
 import Booking from "../models/Booking.js";
 import Show from "../models/Show.js";
 
-class BookingController {
+// Kiểm tra chỗ ngồi còn trống hay ko
+async function checkSeatAvailability(showId, selectedSeats) {
+    try {
+        const showData = await Show.findById(showId);
+        if (!showData) return false;
 
-    // Kiểm tra chỗ ngồi còn trống hay ko
-    async checkSeatAvailability(showId, selectedSeats) {
-        try {
-            const showData = await Show.findById(showId);
-            if (!showData) return false;
+        const occupiedSeats = showData.occupiedSeats;
+        const isAnySeatTaken = selectedSeats.some(seat => occupiedSeats[seat]);
 
-            const occupiedSeats = showData.occupiedSeats;
-            const isAnySeatTaken = selectedSeats.some(seat => occupiedSeats[seat]);
-
-            return !isAnySeatTaken;
-        } catch (error) {
-            console.log(error.message);
-            return false;
-        };
+        return !isAnySeatTaken;
+    } catch (error) {
+        console.log(error.message);
+        return false;
     };
+};
+class BookingController {
 
     // [PORT]: /create
     async createBooking(req, res) {
         try {
             const { userId } = req.auth();
+
             const { showId, selectedSeats } = req.body;
             const { origin } = req.headers;
 
@@ -32,6 +32,7 @@ class BookingController {
 
             // Get show detail
             const showData = await Show.findById(showId).populate('movie');
+            if (!showData) return res.json({ success: false, message: 'Show not found' });
 
             // Create a new booking
             const booking = await Booking.create({
@@ -60,6 +61,7 @@ class BookingController {
     async getOccupiedSeat(req, res) {
         try {
             const { showId } = req.params;
+
             const showData = await Show.findById(showId);
             const occupiedSeats = Object.keys(showData.occupiedSeats);
 

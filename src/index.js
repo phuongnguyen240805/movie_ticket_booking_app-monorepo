@@ -19,7 +19,7 @@ await connectDB();
 app.use(express.json());
 app.use(cors());
 app.use(morgan('dev')); // Log HTTP requests in development format
-app.use(clerkMiddleware())
+app.use(clerkMiddleware());
 
 // API routes
 routes(app);

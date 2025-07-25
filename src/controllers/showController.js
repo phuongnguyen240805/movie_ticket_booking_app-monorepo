@@ -117,6 +117,9 @@ class ShowController {
                 showDateTime: { $gte: getVNNowUTC() }
             });
 
+            // get movie trailer from TMDB
+            const trailer = await tmdbRequest.get(`/movie/${movieId}/videos`);
+
             const movie = await Movie.findById(movieId);
             const dateTime = {};
 
@@ -131,8 +134,8 @@ class ShowController {
                     showId: show._id,
                 });
             });
-
-            return res.json({ success: true, movie, dateTime });
+            
+            return res.json({ success: true, movie, dateTime, trailer: trailer.data.results });
         } catch (error) {
             console.log(error.message);
             return res.json({ success: false, message: error.message });
