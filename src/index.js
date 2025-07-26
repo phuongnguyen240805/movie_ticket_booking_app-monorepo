@@ -8,6 +8,7 @@ import { serve } from "inngest/express";
 import connectDB from './configs/db.js';
 import routes from './routes/index.js';
 import { inngest, functions } from "./inngest/index.js";
+import { stripeWebhook } from './stripe/stripeWebhooks.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -23,7 +24,8 @@ app.use(clerkMiddleware());
 
 // API routes
 routes(app);
-app.use('/api/inngest', serve({ client: inngest, functions }));
+app.use('/api/inngest', serve({ client: inngest, functions })); //ingest routes
+app.use('/api/stripe', express.raw({ type: 'application/json' }), stripeWebhook); //stripe routes
 
 // Localhost
 app.listen(port, () => {
