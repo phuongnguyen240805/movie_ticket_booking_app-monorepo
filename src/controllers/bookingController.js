@@ -1,3 +1,4 @@
+import { inngest } from "../inngest/index.js";
 import Booking from "../models/Booking.js";
 import Show from "../models/Show.js";
 import stripe from "stripe";
@@ -65,6 +66,7 @@ class BookingController {
                 quantity: 1,
             }];
 
+            // create session payment
             const session = await stripeInstance.checkout.sessions.create({
                 success_url: `${origin}/my-bookings`,
                 cancel_url: `${origin}/my-bookings`,
@@ -78,6 +80,14 @@ class BookingController {
 
             booking.paymentLink = session.url;
             await booking.save();
+
+            // Run Inngest Scheduler Function to check payment status after 10 minutes
+            await inngest.send({
+                name: "app/checkpayment",
+                data: {
+                    bookingId: booking._id.toString(),
+                }
+            });
 
             return res.json({ success: true, message: 'Booking created successfully' });
         } catch (error) {

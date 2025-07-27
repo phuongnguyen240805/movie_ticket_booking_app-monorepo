@@ -34,6 +34,7 @@
     "inngest": "^3.40.1",
     "luxon": "^3.7.1",
     "mongoose": "^8.16.4",
+    "nodemailer": "^7.0.5",
     "stripe": "^18.3.0",
     "svix": "^1.69.0"
   },

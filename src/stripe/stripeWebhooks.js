@@ -1,5 +1,6 @@
 import stripe from 'stripe';
 import Booking from '../models/Booking.js';
+import { inngest } from '../inngest/index.js';
 
 export const stripeWebhook = async (req, res) => {
     const stripeInstance = stripe(process.env.STRIPE_SECRET_KEY);
@@ -14,10 +15,11 @@ export const stripeWebhook = async (req, res) => {
             process.env.STRIPE_WEBHOOK_SECRET
         );
     } catch (error) {
-        console.error('❌ Webhook signature verification failed:', error.message);
+        console.error('Webhook signature verification failed:', error.message);
         return res.status(400).send(`Webhook Error: ${error.message}`);
     }
 
+    // add event stripe webhooks
     try {
         switch (event.type) {
             case 'payment_intent.succeeded': {
@@ -29,7 +31,7 @@ export const stripeWebhook = async (req, res) => {
                 const { bookingId } = session.metadata;
 
                 if (!bookingId) {
-                    console.warn('⚠️ No bookingId in metadata');
+                    console.warn('No bookingId in metadata');
                     break;
                 }
 
@@ -38,17 +40,22 @@ export const stripeWebhook = async (req, res) => {
                     paymentLink: "",
                 });
 
-                console.log(`✅ Booking ${bookingId} marked as paid.`);
+                // Send Confirmation Email
+                await inngest.send({
+                    name: "app/show.booked",
+                    data: { bookingId }
+                });
+
                 break;
             }
 
             default:
-                console.warn(`🔔 Unhandled event type: ${event.type}`);
+                console.warn(`Unhandled event type: ${event.type}`);
         }
 
         res.status(200).json({ received: true });
     } catch (error) {
-        console.error('❌ Webhook processing error:', error.message);
+        console.error('Webhook processing error:', error.message);
         res.status(500).json({ error: 'Internal server error' });
     }
 };
