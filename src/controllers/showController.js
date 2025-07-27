@@ -2,6 +2,7 @@ import Movie from "../models/Movie.js";
 import Show from "../models/Show.js";
 import { convertVNTimeToUTC, getVNNowUTC, toVNDateTime } from "../libs/dateHelper.js";
 import tmdbRequest from "../utils/tmdbRequest.js";
+import { inngest } from "../services/inngest/index.js";
 
 class ShowController {
 
@@ -79,6 +80,12 @@ class ShowController {
                 await Show.insertMany(showsToCreate);
             };
 
+            // Trigger Inngest event
+            await inngest.send({
+                name: "app/show.added",
+                data: { movieTitle: movie.title },
+            });
+
             return res.json({ success: true, message: 'Show Added successfully.' });
 
         } catch (error) {
@@ -134,7 +141,7 @@ class ShowController {
                     showId: show._id,
                 });
             });
-            
+
             return res.json({ success: true, movie, dateTime, trailer: trailer.data.results });
         } catch (error) {
             console.log(error.message);
