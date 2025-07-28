@@ -1,4 +1,4 @@
-import { inngest } from "../services/inngest/index.js";
+import { inngest } from "../services/inngest/booking.inngest.js";
 import Booking from "../models/Booking.js";
 import Show from "../models/Show.js";
 import stripe from "stripe";
