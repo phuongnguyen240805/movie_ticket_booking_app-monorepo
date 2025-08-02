@@ -1,11 +1,9 @@
-import { Inngest } from "inngest";
 import { toVNDateTime } from "../../libs/dateHelper.js";
 import Booking from "../../models/Booking.js"
 import sendEmail from "../../configs/nodeMailer.js";
 import Show from "../../models/Show.js";
+import { inngest } from "./inngestClient.js";
 
-// Create a client to send and receive events
-export const inngest = new Inngest({ id: "movie-ticket-bookings" });
 
 // Inngest Function to cancel booking and release seats of show after 10 minutes of booking created if payment is not made
 const releaseSeatsAndDeleteBooking = inngest.createFunction(

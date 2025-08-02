@@ -1,10 +1,7 @@
-import { Inngest } from "inngest";
 import Show from "../../models/Show.js";
 import User from "../../models/User.js";
 import sendEmail from "../../configs/nodeMailer.js";
-
-// Create a client to send and receive events
-export const inngest = new Inngest({ id: "movie-ticket-bookings" });
+import { inngest } from "./inngestClient.js";
 
 // Inngest Function to send reminders
 const sendShowReminders = inngest.createFunction(

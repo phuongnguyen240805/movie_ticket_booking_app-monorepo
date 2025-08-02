@@ -2,7 +2,7 @@ import Movie from "../models/Movie.js";
 import Show from "../models/Show.js";
 import { convertVNTimeToUTC, getVNNowUTC, toVNDateTime } from "../libs/dateHelper.js";
 import tmdbRequest from "../utils/tmdbRequest.js";
-import { inngest } from "../services/inngest/show.inngest.js";
+import { inngest } from "../services/inngest/index.js";
 
 class ShowController {
 
