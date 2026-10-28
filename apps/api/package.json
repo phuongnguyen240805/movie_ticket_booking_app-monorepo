@@ -1,5 +1,5 @@
 {
-  "name": "backend",
+  "name": "@movie/api",
   "version": "1.0.0",
   "description": "Movie_Ticket_Booking_App-backend",
   "main": "index.js",
@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon --inspect src/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "pnpm --workspace-root exec vitest run tests/catalog-api.test.ts",
+    "dev:demo": "node --env-file-if-exists=.env --watch --import ./scripts/demo-env.mjs src/index.js"
   },
   "repository": {
     "type": "git",
@@ -25,21 +26,22 @@
   },
   "homepage": "https://github.com/phuongnguyen240805/Movie_Ticket_Booking_App-backend#readme",
   "dependencies": {
-    "@clerk/express": "^1.7.10",
-    "axios": "^1.10.0",
-    "cloudinary": "^2.7.0",
-    "cors": "^2.8.5",
-    "dotenv": "^17.2.0",
-    "express": "^5.1.0",
-    "inngest": "^3.40.1",
-    "luxon": "^3.7.1",
-    "mongoose": "^8.16.4",
-    "nodemailer": "^7.0.5",
-    "stripe": "^18.3.0",
-    "svix": "^1.69.0"
+    "@clerk/express": "1.7.15",
+    "axios": "1.11.0",
+    "cloudinary": "2.7.0",
+    "cors": "2.8.5",
+    "dotenv": "17.2.1",
+    "express": "5.1.0",
+    "inngest": "3.40.1",
+    "luxon": "3.7.1",
+    "mongoose": "8.17.0",
+    "nodemailer": "7.0.5",
+    "stripe": "18.4.0",
+    "svix": "1.70.0"
   },
   "devDependencies": {
-    "morgan": "^1.10.1",
-    "nodemon": "^3.1.10"
-  }
+    "morgan": "1.10.1",
+    "nodemon": "3.1.10"
+  },
+  "private": true
 }

@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Movie Booking",
+    "slug": "movie-booking",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "moviebooking",
+    "android": { "package": "com.moviebooking.capstone" },
+    "ios": { "bundleIdentifier": "com.moviebooking.capstone", "supportsTablet": true },
+    "plugins": ["expo-sqlite"]
+  }
+}

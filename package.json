@@ -1,0 +1,33 @@
+{
+  "name": "movie-booking-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=24.19.0 <25",
+    "pnpm": ">=11 <12"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @movie/web dev",
+    "dev:api": "pnpm --filter @movie/api dev",
+    "dev:demo": "pnpm --filter @movie/api dev:demo",
+    "dev:mobile": "pnpm --filter @movie/mobile start",
+    "build:web": "pnpm --filter @movie/web build",
+    "bundle:mobile": "pnpm --filter @movie/mobile bundle",
+    "typecheck": "tsc --noEmit -p tsconfig.json && pnpm --filter @movie/mobile typecheck",
+    "lint": "node scripts/check-boundaries.mjs && pnpm --filter @movie/web lint",
+    "test": "vitest run && pnpm --filter @movie/web test",
+    "test:base": "vitest run",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm smoke:api && pnpm build:web && pnpm bundle:mobile",
+    "smoke:api": "node scripts/smoke-api.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.5",
+    "@movie/domain": "workspace:*",
+    "@movie/contracts": "workspace:*",
+    "@movie/api-client": "workspace:*"
+  }
+}
