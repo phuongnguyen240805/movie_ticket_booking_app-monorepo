@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@movie/api-client": "workspace:*",
     "@clerk/clerk-react": "5.38.1",
     "@huggingface/transformers": "4.3.1",
     "@tailwindcss/vite": "4.1.11",

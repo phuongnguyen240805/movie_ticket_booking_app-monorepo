@@ -26,6 +26,10 @@ minimumReleaseAgeExclude:
   - expo-sqlite@58.0.14
   - expo@58.0.19
 allowBuilds:
+  browser-tabs-lock: false
+  core-js: false
+  '@embedded-postgres/windows-x64': true
+  '@embedded-postgres/linux-x64': true
   '@clerk/shared': false
   '@parcel/watcher': true
   '@tailwindcss/oxide': true

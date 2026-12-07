@@ -1,5 +1,7 @@
 # Tiến độ triển khai từ kế hoạch
 
+**Cập nhật 12/11/2026:** đã triển khai PostgreSQL schema/repository, chuyển runtime API/Inngest/Stripe khỏi Mongo, shared HTTP client và Clerk mobile. Xem `SUPABASE_MIGRATION_EXECUTION_REPORT.md` cho kiểm chứng mới và phần production còn chờ cấu hình. Nội dung ngày 24/10 dưới đây là lịch sử bản base, không phải trạng thái runtime mới.
+
 Ngày: 24/10/2026. Workspace mới: `D:/workspace/Movie_Ticket_Booking_App`.
 
 ## Đã triển khai

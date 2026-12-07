@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from "./api";
 import toast from "react-hot-toast";
 
 // [GET]: /api/user/favorites

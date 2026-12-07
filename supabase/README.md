@@ -1,5 +1,7 @@
 # Supabase migration status
 
+**Cập nhật 12/11/2026:** runtime đã chuyển sang PostgreSQL, có schema/importer và integration tests local. Supabase project và cutover dữ liệu thật do người dùng cấu hình sau. Xem [hướng dẫn hiện tại](../docs/SUPABASE_SETUP.md) và [báo cáo triển khai](../docs/SUPABASE_MIGRATION_EXECUTION_REPORT.md). Nội dung dưới là trạng thái ban đầu của bản base, được giữ làm lịch sử.
+
 Chưa áp dụng schema hoặc thay đổi DB thật. API thực hiện tại vẫn dùng MongoDB; API demo dùng fixture.
 
 Thứ tự triển khai tiếp theo theo `docs/WEB_MOBILE_SUPABASE_OFFLINE_PLAN_VI.md`:

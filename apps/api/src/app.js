@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 
 // Inject infrastructure so tests never connect to Mongo, Clerk or Stripe.
-export function createApp({ getCatalog, source = 'mongo', beforeJson = () => {},
+export function createApp({ getCatalog, source = 'postgres', beforeJson = () => {},
     legacyRoutes = () => {}, allowedOrigins = [] } = {}) {
     const app = express();
     app.disable('x-powered-by');
@@ -20,8 +20,9 @@ export function createApp({ getCatalog, source = 'mongo', beforeJson = () => {},
     legacyRoutes(app);
     app.use((_req, res) => res.status(404).json({ success: false, message: 'Route not found' }));
     app.use((error, _req, res, _next) => {
-        console.error(error.message);
-        res.status(500).json({ success: false, message: 'Unable to complete request' });
+        const status=Number.isInteger(error.status)&&error.status>=400&&error.status<500?error.status:500;
+        if(status===500)console.error('API request failed',error.code||error.name);
+        res.status(status).json({success:false,code:status===500?'INTERNAL_ERROR':error.code||'BAD_REQUEST',message:status===500?'Unable to complete request':error.message});
     });
     return app;
 }

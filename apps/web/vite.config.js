@@ -9,7 +9,22 @@ import tailwindcss from '@tailwindcss/vite';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => {
+  const env = { ...loadEnv(mode, __dirname, ''), ...process.env };
+  const apiOrigin = (env.VITE_BASE_URL || '').trim();
+  if (command === 'build' && mode === 'production' && !apiOrigin) {
+    throw new Error('Set VITE_BASE_URL to the deployed API origin before building production');
+  }
+  if (apiOrigin) {
+    const url = new URL(apiOrigin);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+      throw new Error('VITE_BASE_URL must be an API origin without /api, credentials, query or fragment');
+    }
+    if (command === 'build' && mode === 'production' && url.protocol !== 'https:') {
+      throw new Error('Production VITE_BASE_URL must use HTTPS');
+    }
+  }
+  return {
   plugins: [
     react(),
     tailwindcss(),
@@ -22,9 +37,10 @@ export default defineConfig(({ mode }) => ({
   server: {
     proxy: {
       '/api': {
-        target: loadEnv(mode, process.cwd(), '').API_PROXY_TARGET || 'https://movie-ticket-booking-app-backend-kfeo.onrender.com',
+        target: env.API_PROXY_TARGET || 'http://localhost:3000',
         changeOrigin: true,
       },
     },
   },
-}))
+  };
+});

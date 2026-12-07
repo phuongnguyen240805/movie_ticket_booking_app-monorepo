@@ -15,6 +15,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+        env:
+          # Build validation only; deployed builds must use their own real API origin.
+          VITE_BASE_URL: https://api.example.invalid
       - uses: actions/upload-artifact@v4
         with:
           name: web-and-mobile-bundles

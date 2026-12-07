@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import axios from 'axios';
+import axios from '@/services/api';
 import { fetchShows } from '@/services/showService';
-vi.mock('axios', () => ({ default: { get: vi.fn() } }));
+vi.mock('@/services/api', () => ({ default: { get: vi.fn() } }));
 let callbacks;
 beforeEach(() => { callbacks = { setShows: vi.fn(), setShowsLoading: vi.fn(), setShowsError: vi.fn() }; });
 

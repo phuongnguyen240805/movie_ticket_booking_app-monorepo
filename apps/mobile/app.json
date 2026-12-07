@@ -8,6 +8,6 @@
     "scheme": "moviebooking",
     "android": { "package": "com.moviebooking.capstone" },
     "ios": { "bundleIdentifier": "com.moviebooking.capstone", "supportsTablet": true },
-    "plugins": ["expo-sqlite"]
+    "plugins": ["expo-sqlite", "expo-secure-store", "@clerk/expo"]
   }
 }

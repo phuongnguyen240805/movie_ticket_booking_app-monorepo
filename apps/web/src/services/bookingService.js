@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from "./api";
 
 // [GET]: /api/booking/seats/:showId
 export const fetchOccupiedSeats = async (selectedTime) => {

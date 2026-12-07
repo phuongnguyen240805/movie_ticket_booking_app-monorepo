@@ -9,8 +9,12 @@ import { brand } from '@movie/design-tokens';
 import type { CatalogSnapshot } from '@movie/domain';
 import { createDependencies } from './dependencies';
 import { CatalogScreen } from '../presentation/CatalogScreen';
+import { useAuth } from '@clerk/expo';
+import { AccountPanel } from './AccountPanel';
 
 export function MovieApp() {
+  const { userId } = useAuth();
+  const [accountOpen, setAccountOpen] = useState(false);
   const systemDark = useColorScheme() === 'dark';
   const [darkOverride, setDarkOverride] = useState<boolean | null>(null);
   const dark = darkOverride ?? systemDark;
@@ -64,10 +68,11 @@ export function MovieApp() {
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Appbar.Header>
         <Appbar.Content title="Movie Booking" subtitle="Khám phá điện ảnh" />
+        <Appbar.Action icon={accountOpen ? 'movie-open' : 'account'} accessibilityLabel={accountOpen ? 'Xem phim' : 'Tài khoản và đặt vé'} onPress={() => setAccountOpen(!accountOpen)} />
         <Appbar.Action icon={dark ? 'weather-sunny' : 'weather-night'} accessibilityLabel="Đổi giao diện sáng tối"
           onPress={() => setDarkOverride(!dark)} />
       </Appbar.Header>
-      {!services && error ? <Text accessibilityRole="alert" style={{ padding: 16 }}>{error}</Text> :
+      {accountOpen ? <AccountPanel key={userId ?? 'guest'} movies={snapshot.movies} /> : !services && error ? <Text accessibilityRole="alert" style={{ padding: 16 }}>{error}</Text> :
         <CatalogScreen snapshot={snapshot} busy={busy || !services} error={error} onRefresh={() => void refresh()} />}
     </SafeAreaView>
   </PaperProvider></SafeAreaProvider>;

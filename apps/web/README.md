@@ -1,12 +1,12 @@
 # Movie Ticket Booking frontend
 
-React + Vite frontend. MovieHub (`/blog`) and Releases (`/releases`) use the existing backend at https://movie-ticket-booking-app-backend-kfeo.onrender.com.
+React + Vite frontend. MovieHub (`/blog`) and Releases (`/releases`) use the same API configured by environment as the rest of the app.
 
 ## Local development and deployment
 
 Set `VITE_CLERK_PUBLISHABLE_KEY` in `.env` locally and in the Vercel project. Optional image/video settings are `VITE_TMDB_IMAGE_BASE_URL` and `VITE_TRAILER_YTB_URL`; both have defaults.
 
-Run `npm ci`, then `npm run dev`. Browser requests use relative `/api` URLs. Vite proxies them to Render locally; the first rewrite in `vercel.json` forwards them on Vercel before the SPA fallback. `VITE_BASE_URL` is no longer required. Keep these proxy destinations in sync if the backend moves.
+From the workspace root, run `pnpm install --frozen-lockfile`, then `pnpm dev`. For local proxying, keep `VITE_BASE_URL=` empty and set `API_PROXY_TARGET=http://localhost:3000` in `apps/web/.env`. To call an API directly in any environment, set `VITE_BASE_URL` to its origin without `/api`, credentials or a URL path. Production builds require an HTTPS `VITE_BASE_URL`; set it in Vercel Environment Variables and redeploy after changing it. The backend must allow the web origin in `CORS_ORIGIN`. No backend URL is hardcoded in the Vercel rewrite. `API_PROXY_TARGET` affects only the Vite development proxy.
 
 ## Existing API integration
 

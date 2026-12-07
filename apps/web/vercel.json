@@ -1,9 +1,9 @@
 {
+    "framework": "vite",
+    "installCommand": "cd ../.. && corepack enable && pnpm install --frozen-lockfile",
+    "buildCommand": "cd ../.. && pnpm --filter @movie/web build",
+    "outputDirectory": "dist",
     "rewrites": [
-        {
-            "source": "/api/:path*",
-            "destination": "https://movie-ticket-booking-app-backend-kfeo.onrender.com/api/:path*"
-        },
         {
             "source": "/(.*)",
             "destination": "/index.html"

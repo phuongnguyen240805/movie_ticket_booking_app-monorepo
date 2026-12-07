@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from "./api";
 
 // [GET]: /api/show/all
 export const fetchShows = async ({ setShows, setShowsLoading = () => {}, setShowsError = () => {} }) => {

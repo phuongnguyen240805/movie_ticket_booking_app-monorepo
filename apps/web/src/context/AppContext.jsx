@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from "@/services/api";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useAuth, useUser } from "@clerk/clerk-react";
 import { useLocation, useNavigate } from "react-router";
@@ -9,7 +9,6 @@ import { fetchNowPlayingMovies, fetchShows } from "@/services/showService";
 import { fetchFavoriteMovies, getMyBookings } from "@/services/userService";
 
 // Vite and Vercel forward /api to the backend so browsers use the same origin.
-axios.defaults.baseURL = '';
 
 const AppContext = createContext();
 

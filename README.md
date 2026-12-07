@@ -1,5 +1,9 @@
 # Movie Booking — pnpm monorepo
 
+Hướng dẫn từng bước cho lần chạy đầu: [Lấy cấu hình Supabase và chạy API, web, Expo trên dev](docs/HUONG_DAN_CHAY_DEV.md).
+
+**Cập nhật 12/11/2026:** API thật đã chuyển sang PostgreSQL/Supabase; Clerk và Inngest được giữ lại, mobile có đăng nhập và gọi API cá nhân. Supabase thật chưa được cấu hình/deploy. Bắt đầu từ [SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md); xem [báo cáo từng phase](docs/SUPABASE_MIGRATION_EXECUTION_REPORT.md). Các mô tả base dưới đây phản ánh giai đoạn nhập source ban đầu.
+
 Base được xây từ source React/Vite và Express hiện tại, thêm React Native/Expo và SQLite. Các thư mục source cũ ở ngoài workspace được giữ nguyên. Chưa di chuyển MongoDB, thay auth hoặc triển khai lên dịch vụ đang chạy.
 
 ## Yêu cầu và cài đặt
@@ -33,7 +37,7 @@ pnpm dev:mobile
 
 API demo ở `http://localhost:3000`, chỉ có catalogue fixture, thông báo source demo. Không hỗ trợ đăng nhập, đặt vé, thanh toán hoặc quản trị. Nếu `NODE_ENV=production`, server từ chối demo mode. Web vẫn cần Clerk publishable key hợp lệ để khởi tạo app hiện tại; demo API không giả lập Clerk.
 
-Copy `apps/web/.env.example` thành `apps/web/.env`; điền public key Clerk và `API_PROXY_TARGET=http://localhost:3000`. Nếu không đặt proxy target, web giữ backend Render như cấu hình gốc. `apps/web/vercel.json` vẫn trỏ backend đang có; cần cập nhật rewrite khi thực sự đổi deployment.
+Copy `apps/web/.env.example` thành `apps/web/.env`; điền public key Clerk, để `VITE_BASE_URL=` trống và `API_PROXY_TARGET=http://localhost:3000` khi dev. Khi build/deploy production, đặt `VITE_BASE_URL=https://<domain-api-monorepo>` trong environment của nơi build, không thêm `/api`. Web production gọi trực tiếp URL này; backend cần `CORS_ORIGIN` đúng domain web. Không còn rewrite tới backend cũ. Đổi env Vite cần build/deploy lại.
 
 Copy `apps/mobile/.env.example` thành `apps/mobile/.env`, đặt `EXPO_PUBLIC_API_URL`:
 
@@ -43,7 +47,7 @@ Copy `apps/mobile/.env.example` thành `apps/mobile/.env`, đặt `EXPO_PUBLIC_A
 
 Không tự dùng backend remote làm fallback nếu cấu hình local lỗi. Biến `EXPO_PUBLIC_*` là public; không điền secrets.
 
-Để chạy API thật, tạo `apps/api/.env` với các cấu hình từ backend cũ (MongoDB, Clerk, Stripe, TMDB, mail/Inngest...), rồi `pnpm dev:api`. Không bật `DATA_SOURCE=demo`. Base không tự sao chép secrets. API V1 và Mongo models được giữ; V2 dùng cùng Mongo catalogue, deduplicate theo movie ID.
+Để chạy API thật, điền `DATABASE_URL` và các cấu hình Clerk/Stripe/TMDB/mail/Inngest trong `apps/api/.env`, áp dụng schema bằng `MIGRATION_DATABASE_URL` theo `docs/SUPABASE_SETUP.md`, rồi `pnpm dev:api`. Không bật `DATA_SOURCE=demo`. API V1 giữ response tương thích; V2 dùng cùng PostgreSQL catalogue. `MONGODB_URI` chỉ còn phục vụ exporter dữ liệu cũ.
 
 ## Offline mobile
 
@@ -80,7 +84,7 @@ Hai repository/thư mục gốc được giữ nguyên. Không tiếp tục phá
 
 Vercel: root `apps/web`, install từ workspace root (`pnpm install --frozen-lockfile`), build `pnpm --filter @movie/web build`, output `apps/web/dist` nếu chạy build từ root; cấu hình theo root directory thực tế của deployment. Bật quyền đọc file ngoài root app để truy cập package chung.
 
-Render: dùng root workspace, install pnpm từ `packageManager`; build `pnpm install --frozen-lockfile`, start `pnpm --filter @movie/api start`, health `/api/health`. File render.yaml cũ trong app chỉ là tham chiếu cấu hình npm trước migration, không dùng nguyên trạng cho monorepo.
+Render: dùng `render.yaml` tại root workspace, install pnpm từ `packageManager`; build `pnpm install --frozen-lockfile`, start `pnpm --filter @movie/api start`, health `/api/health`. Migration/import thực hiện riêng trước khi mở writer mới.
 
 ## Lộ trình sau base
 
