@@ -13,6 +13,7 @@ import { ArrowRightIcon, ClockIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useNavigate, useParams } from "react-router";
+import { useClerk } from "@clerk/clerk-react";
 
 function SeatLayout() {
 
@@ -28,6 +29,7 @@ function SeatLayout() {
     const [occupiedSeats, setOccupiedSeats] = useState([]);
 
     const navigate = useNavigate();
+    const { openSignIn } = useClerk();
 
     const getShow = async () => {
         try {
@@ -54,7 +56,10 @@ function SeatLayout() {
 
     const bookTickets = async () => {
         try {
-            if (!user) return toast.error('Please login to proceed');
+            if (!user) {
+                await openSignIn({ fallbackRedirectUrl: window.location.href });
+                return;
+            }
             if (selectedTime.length === 0 || !selectedSeats.length) return toast.error('Please select a time and seats');
 
             // [POST]: /api/booking/create

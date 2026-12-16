@@ -1,3 +1,5 @@
+import { createBookingReceipt } from '../../utils/bookingReceipt.js';
+
 export function createFunctions(inngest,repository,payments,sendEmail) {
     const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const userSync=(id,event,deleted=false)=>inngest.createFunction({id},{event},async({event})=>{
@@ -19,8 +21,14 @@ export function createFunctions(inngest,repository,payments,sendEmail) {
             const booking=await step.run('load-paid-booking',()=>repository.loadBooking(event.data.bookingId));
             if(!booking?.isPaid)return;
             const recipient=await step.run('load-recipient',async()=>(await repository.users()).find(u=>u._id===booking.user));
-            if(!recipient?.email)return;
-            await step.run('send-confirmation',()=>repository.sendOnce(`confirmation:${booking._id}`,()=>sendEmail({to:recipient.email,subject:`Xác nhận đặt vé: ${booking.show.movie.title}`,body:`<p>Xin chào ${escape(recipient.name)},</p><p>Bạn đã đặt vé ${escape(booking.show.movie.title)} thành công.</p>`})));
+            if(!recipient?.email)throw new Error(`Cannot send booking confirmation for ${booking._id}: customer email is missing`);
+            const receipt=createBookingReceipt(booking,recipient);
+            await step.run('send-confirmation',()=>repository.sendOnce(`confirmation:${booking._id}`,()=>sendEmail({
+                to:recipient.email,
+                subject:`Xác nhận đặt vé: ${booking.show.movie.title}`,
+                body:receipt.html,
+                attachments:[{filename:`receipt-${booking._id}.pdf`,content:receipt.pdf,contentType:'application/pdf'}],
+            })));
         }),
         inngest.createFunction({id:'send-show-reminders'},{cron:'0 * * * *'},async({step})=>{
             const tasks=await step.run('prepare-reminder-tasks',()=>repository.reminderTasks());

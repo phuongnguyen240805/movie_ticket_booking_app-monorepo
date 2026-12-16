@@ -1,5 +1,6 @@
 import axios from "./api";
 import toast from "react-hot-toast";
+import api from "./api";
 
 // [GET]: /api/user/favorites
 export const fetchFavoriteMovies = async ({ getToken, setFavoriteMovies }) => {
@@ -17,7 +18,7 @@ export const fetchFavoriteMovies = async ({ getToken, setFavoriteMovies }) => {
 };
 
 // [GET]: /api/user/bookings
-export const getMyBookings = async ({ getToken, setBookings }) => {
+export const getMyBookings = async ({ getToken, setBookings, setBookingsLoading }) => {
     try {
         const { data } = await axios.get('/api/user/bookings', {
             headers: { Authorization: `Bearer ${await getToken()}` }
@@ -26,7 +27,21 @@ export const getMyBookings = async ({ getToken, setBookings }) => {
         if (data.success) setBookings(data.bookings);
     } catch (error) {
         console.error(error.message);
+    } finally {
+        setBookingsLoading?.(false);
     }
+};
+
+export const downloadBookingReceipt = async (bookingId, getToken) => {
+    const blob = await api.getBookingReceipt(bookingId, await getToken());
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `receipt-${bookingId}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
 };
 
 // [POST]: /api/user/update-favorite

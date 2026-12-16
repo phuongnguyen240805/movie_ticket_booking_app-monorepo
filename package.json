@@ -37,6 +37,7 @@
     "lint": "node scripts/check-boundaries.mjs && pnpm --filter @movie/web lint",
     "test": "vitest run && pnpm --filter @movie/web test",
     "test:base": "vitest run",
+    "test:assistant-eval": "vitest run --configLoader runner tests/assistant-evaluation.test.ts",
     "test:web": "pnpm --filter @movie/web test",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:postgres && pnpm smoke:api && pnpm build:web && pnpm bundle:mobile",
     "test:postgres": "node --test tests/postgres.integration.mjs",

@@ -6,15 +6,24 @@ import { useAppContext } from "@/context/AppContext";
 import useTitle from "@/hooks";
 import { dateFormat } from "@/lib/dateFormat";
 import timeFormat from "@/lib/timeFormat";
+import { downloadBookingReceipt } from "@/services/userService";
+import { useState } from "react";
 
 function MyBookings() {
 
     useTitle('Movie Ticket Booking - Booking');
     const currency = import.meta.env.VITE_CURRENCY;
 
-    const { image_base_url, bookings, isLoading } = useAppContext();
+    const { image_base_url, bookings, bookingsLoading, getToken } = useAppContext();
+    const [receiptLoading, setReceiptLoading] = useState(null);
+    const downloadReceipt = async (bookingId) => {
+        setReceiptLoading(bookingId);
+        try { await downloadBookingReceipt(bookingId, getToken); }
+        catch { window.alert('Không tải được biên nhận. Hãy thử lại sau.'); }
+        finally { setReceiptLoading(null); }
+    };
 
-    return !isLoading ? (
+    return !bookingsLoading ? (
         <div className="relative px-6 md:px-16 lg:px-40 pt-30 md:pt-40 min-h-[80vh]">
 
             <BlurCircle top="100px" right="100px" />
@@ -50,7 +59,7 @@ function MyBookings() {
                                 <p className="text-2xl font-semibold mb-2">
                                     {item.show.showPrice * item.bookedSeats.length}{currency}
                                 </p>
-                                {!item.isPaid && (
+                                {item.status === 'pending' && item.paymentLink ? (
                                     <Button
                                         to={item.paymentLink}
                                         primary
@@ -58,7 +67,18 @@ function MyBookings() {
                                     >
                                         Pay Now
                                     </Button>
-                                )}
+                                ) : item.isPaid ? (
+                                    <>
+                                        <span className="mb-2 rounded-full bg-emerald-500/15 px-3 py-1 text-sm font-medium text-emerald-300">Paid</span>
+                                        <button type="button" disabled={receiptLoading === item._id} onClick={() => void downloadReceipt(item._id)} className="mb-2 rounded-full bg-primary px-3 py-1 text-sm font-medium text-white disabled:opacity-60">
+                                            {receiptLoading === item._id ? 'Đang tải...' : 'Tải biên nhận'}
+                                        </button>
+                                    </>
+                                ) : item.status === 'payment_review' ? (
+                                    <span className="mb-2 text-sm text-amber-300">Payment under review</span>
+                                ) : item.status === 'expired' ? (
+                                    <span className="mb-2 text-sm text-gray-400">Payment expired</span>
+                                ) : null}
                             </div>
                             <div className="text-sm">
                                 <p>

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "movie-assistant-utterance-v1",
+  "title": "Movie assistant utterance v1",
+  "type": "object",
+  "required": ["schemaVersion", "utteranceId", "groupId", "source", "split", "text", "intent", "movieTitle", "genres", "excludedGenres", "seatZone", "timeWindow", "day", "specificDate", "hourFrom", "partySize", "budget"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "utteranceId": { "type": "string", "minLength": 1 },
+    "groupId": { "type": "string", "minLength": 1, "description": "Opaque anonymized cluster id; related paraphrases must share one split." },
+    "source": { "enum": ["human", "synthetic"] },
+    "split": { "enum": ["train", "validation", "test"] },
+    "text": { "type": "string", "minLength": 2 },
+    "intent": { "enum": ["find_screening", "recommend_movie", "find_seats", "unknown"] },
+    "movieTitle": { "type": ["string", "null"] },
+    "genres": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "excludedGenres": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "seatZone": { "enum": ["front", "middle", "back", "any"] },
+    "timeWindow": { "enum": ["morning", "afternoon", "evening", "late", null] },
+    "day": { "enum": ["today", "tomorrow", "weekend", null] },
+    "specificDate": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "hourFrom": { "type": ["integer", "null], "minimum": 0, "maximum": 23 },
+    "partySize": { "type": ["integer", "null], "minimum": 1, "maximum": 5 },
+    "budget": { "type": ["number", "null], "minimum": 0 },
+    "annotationNote": { "type": "string" }
+  },
+  "additionalProperties": false
+}

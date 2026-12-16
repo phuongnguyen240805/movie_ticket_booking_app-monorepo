@@ -6,15 +6,16 @@ import ts from 'typescript';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const normalize = value => value.replaceAll('\\', '/');
 
-export function boundaryViolation(file, specifier) {
+export function boundaryViolation(file, specifier, typeOnly = false) {
   const name = normalize(file);
   const target = specifier.startsWith('.')
     ? normalize(path.posix.normalize(`${path.posix.dirname(name)}/${specifier}`)) : specifier;
   if (name.startsWith('packages/domain/src/') && !specifier.startsWith('.')) return 'Domain must be framework-free';
   if (name.startsWith('packages/domain/src/') && !target.startsWith('packages/domain/src/')) return 'Domain cannot import another layer';
+  const forbiddenExternal = /^(expo-sqlite|@movie\/contracts|axios|@supabase\/supabase-js)(\/|$)/.test(specifier) ||
+    (!typeOnly && /^@movie\/api-client(\/|$)/.test(specifier));
   if (name.startsWith('apps/mobile/src/presentation/') &&
-      (target.startsWith('apps/mobile/src/data/') || target.startsWith('apps/mobile/src/app/') ||
-       /^(expo-sqlite|@movie\/api-client|@movie\/contracts|axios|@supabase\/supabase-js)(\/|$)/.test(specifier))) {
+      (target.startsWith('apps/mobile/src/data/') || target.startsWith('apps/mobile/src/app/') || forbiddenExternal)) {
     return 'Presentation must use Domain, not storage, API clients or composition root';
   }
   if (name.startsWith('apps/mobile/src/data/') && target.startsWith('apps/mobile/src/presentation/')) {
@@ -48,7 +49,11 @@ export async function checkBoundaries() {
         else if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
           (ts.isIdentifier(node.expression) && node.expression.text === 'require'))) specifier = node.arguments[0];
         if (specifier && ts.isStringLiteral(specifier)) {
-          const reason = boundaryViolation(name, specifier.text);
+          const importClause = ts.isImportDeclaration(node) ? node.importClause : undefined;
+          const typeOnly = Boolean(importClause && (importClause.isTypeOnly ||
+            (importClause.namedBindings && ts.isNamedImports(importClause.namedBindings) &&
+              importClause.namedBindings.elements.length > 0 && importClause.namedBindings.elements.every(element => element.isTypeOnly))));
+          const reason = boundaryViolation(name, specifier.text, typeOnly);
           if (reason) errors.push(`${name}: ${reason} (${specifier.text})`);
         }
         ts.forEachChild(node, visit);

@@ -9,6 +9,8 @@ describe('Clean Architecture boundaries', () => {
     expect(boundaryViolation('apps/mobile/src/presentation/screen.tsx', '../data/local/catalogStore')).toBeTruthy();
     expect(boundaryViolation('apps/mobile/src/presentation/screen.tsx', 'expo-sqlite')).toBeTruthy();
     expect(boundaryViolation('apps/mobile/src/presentation/screen.tsx', '@movie/domain')).toBeNull();
+    expect(boundaryViolation('apps/mobile/src/presentation/screen.tsx', '@movie/api-client', true)).toBeNull();
+    expect(boundaryViolation('apps/mobile/src/presentation/screen.tsx', '@movie/api-client')).toBeTruthy();
   });
   it('checks the actual source tree', async () => { expect(await checkBoundaries()).toEqual([]); });
 });

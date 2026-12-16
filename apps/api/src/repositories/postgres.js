@@ -37,7 +37,8 @@ export function createRepository(pool) {
         return { ...row.legacy, _id:row.id, user:row.user_id, show:await loadShow(row.show_id,client),
             amount:number(row.amount_minor)/100, bookedSeats:(await client.query('SELECT seat_code FROM cinema.booking_seats WHERE booking_id=$1 ORDER BY seat_code',[id])).rows.map(s=>s.seat_code),
             isPaid:row.status==='paid', paymentLink:row.status==='pending' ? row.checkout_url || '' : '',
-            status:row.status, holdExpiresAt:new Date(row.hold_expires_at).toISOString(),
+            status:row.status, currency:row.currency, paymentReference:row.stripe_payment_id || row.stripe_session_id || '',
+            holdExpiresAt:new Date(row.hold_expires_at).toISOString(),
             createdAt:new Date(row.created_at),updatedAt:new Date(row.updated_at) };
     }
     return {
@@ -47,12 +48,60 @@ export function createRepository(pool) {
             return (await query('SELECT m.* FROM cinema.movies m JOIN (SELECT movie_id,min(starts_at) AS first_show FROM cinema.shows WHERE starts_at >= now() GROUP BY movie_id) s ON s.movie_id=m.id ORDER BY s.first_show,m.id')).rows.map(movie);
         },
         async movieShows(id) { return (await query('SELECT * FROM cinema.shows WHERE movie_id=$1 AND starts_at>=now() ORDER BY starts_at',[id])).rows.map(show); },
-        async allShows() { const ids=(await query('SELECT id FROM cinema.shows WHERE starts_at>=now() ORDER BY starts_at')).rows; return Promise.all(ids.map(r=>loadShow(r.id))); },
+        async allShows() {
+            // Fetch upcoming show, movie and occupied seats in one query. The old
+            // Promise.all(loadShow(...)) opened several pool connections per show,
+            // which could starve favorite and booking requests when Admin loaded.
+            const rows=(await query(`SELECT s.id AS show_id,s.movie_id,s.starts_at,s.price_minor,s.legacy AS show_legacy,
+                m.data AS movie_data,COALESCE(jsonb_object_agg(r.seat_code,b.user_id)
+                  FILTER (WHERE r.seat_code IS NOT NULL),'{}'::jsonb) AS occupied_seats
+              FROM cinema.shows s
+              JOIN cinema.movies m ON m.id=s.movie_id
+              LEFT JOIN cinema.seat_reservations r ON r.show_id=s.id
+              LEFT JOIN cinema.bookings b ON b.id=r.booking_id
+              WHERE s.starts_at>=now()
+              GROUP BY s.id,m.id
+              ORDER BY s.starts_at`)).rows;
+            return rows.map(row=>({
+                ...row.show_legacy,_id:row.show_id,movie:movie({id:row.movie_id,data:row.movie_data}),
+                showDateTime:new Date(row.starts_at),showPrice:number(row.price_minor)/100,
+                occupiedSeats:row.occupied_seats||{},
+            }));
+        },
         async listBookings(userId) {
-            const rows=(await query(`SELECT id FROM cinema.bookings ${userId ? "WHERE user_id=$1 AND status IN ('pending','paid','payment_review')" : ''} ORDER BY created_at DESC`,userId?[userId]:[])).rows;
-            const bookings=await Promise.all(rows.map(r=>loadBooking(r.id)));
-            if(!userId) for(const b of bookings) b.user=user((await query('SELECT * FROM cinema.users WHERE id=$1',[b.user])).rows[0]);
-            return bookings;
+            // A booking card needs its show, movie, seats and (for admin) user. Fetch
+            // them in one aggregate query instead of issuing 3+ sequential queries
+            // for every booking; users with a long history otherwise block the page.
+            const rows=(await query(`SELECT b.*,s.id AS show_id,s.movie_id,s.starts_at,s.price_minor,s.legacy AS show_legacy,
+                    m.data AS movie_data,
+                    COALESCE(jsonb_agg(bs.seat_code ORDER BY bs.seat_code)
+                      FILTER (WHERE bs.seat_code IS NOT NULL),'[]'::jsonb) AS booked_seats,
+                    u.profile AS user_profile
+                FROM cinema.bookings b
+                JOIN cinema.shows s ON s.id=b.show_id
+                JOIN cinema.movies m ON m.id=s.movie_id
+                LEFT JOIN cinema.booking_seats bs ON bs.booking_id=b.id
+                LEFT JOIN cinema.users u ON u.id=b.user_id
+                ${userId ? "WHERE b.user_id=$1 AND b.status IN ('pending','paid','payment_review')" : ''}
+                GROUP BY b.id,s.id,m.id,u.id
+                ORDER BY b.created_at DESC`,userId?[userId]:[])).rows;
+            return rows.map(row=>({
+                ...row.legacy,_id:row.id,user:userId?row.user_id:user({id:row.user_id,profile:row.user_profile}),
+                show:{...row.show_legacy,_id:row.show_id,movie:movie({id:row.movie_id,data:row.movie_data}),
+                    showDateTime:new Date(row.starts_at),showPrice:number(row.price_minor)/100,occupiedSeats:{}},
+                amount:number(row.amount_minor)/100,bookedSeats:row.booked_seats,
+                isPaid:row.status==='paid',paymentLink:row.status==='pending'?row.checkout_url||'':'',
+                status:row.status,currency:row.currency,paymentReference:row.stripe_payment_id||row.stripe_session_id||'',
+                holdExpiresAt:new Date(row.hold_expires_at).toISOString(),
+                createdAt:new Date(row.created_at),updatedAt:new Date(row.updated_at),
+            }));
+        },
+        async paidReceipt(bookingId,userId) {
+            const row=(await query("SELECT id FROM cinema.bookings WHERE id=$1 AND user_id=$2 AND status='paid'",[bookingId,userId])).rows[0];
+            if(!row)return null;
+            const booking=await loadBooking(row.id);
+            const recipient=user((await query('SELECT * FROM cinema.users WHERE id=$1 AND NOT deleted',[userId])).rows[0]);
+            return {booking,recipient};
         },
         async dashboard() {
             const totals=(await query("SELECT count(*) AS count,coalesce(sum(amount_minor),0) AS revenue FROM cinema.bookings WHERE status='paid'")).rows[0];
@@ -113,6 +162,9 @@ export function createRepository(pool) {
             });
         },
         async checkoutRecord(id) { return (await query('SELECT * FROM cinema.bookings WHERE id=$1',[id])).rows[0]; },
+        async pendingCheckoutSessions(userId) {
+            return (await query("SELECT id,stripe_session_id FROM cinema.bookings WHERE user_id=$1 AND status='pending' AND stripe_session_id IS NOT NULL ORDER BY created_at DESC",[userId])).rows;
+        },
         async attachCheckout(id,session) {
             await query("UPDATE cinema.bookings SET stripe_session_id=$2,checkout_url=$3,updated_at=now() WHERE id=$1 AND status='pending' AND (stripe_session_id IS NULL OR stripe_session_id=$2)",[id,session.id,session.url]);
         },

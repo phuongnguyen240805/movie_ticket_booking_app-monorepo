@@ -1,5 +1,5 @@
 {
   "extends": "expo/tsconfig.base",
-  "compilerOptions": { "strict": true, "noEmit": true },
+  "compilerOptions": { "jsx": "react-jsx", "strict": true, "noEmit": true },
   "include": ["**/*.ts", "**/*.tsx"]
 }

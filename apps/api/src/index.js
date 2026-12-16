@@ -35,6 +35,7 @@ if (demo) {
     };
     options = {
         source: 'postgres', getCatalog: ()=>repository.getCatalog(),
+        databaseDiagnostics: () => ({ max: pool.options.max, total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount }),
         beforeJson: app => app.post('/api/stripe',express.raw({type:'application/json'}),createStripeWebhook(stripe,payments,process.env.STRIPE_WEBHOOK_SECRET)),
         legacyRoutes: app => {
             app.use(clerkMiddleware());
@@ -48,7 +49,13 @@ if (demo) {
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map(value => value.trim());
 const app = createApp({ ...options, allowedOrigins });
 const port = Number(process.env.PORT || 3000);
-const server = app.listen(port, () => {
+const server = app.listen(port, error => {
+    if (error) {
+        console.error(`API failed to listen on port ${port}: ${error.code || error.message}`);
+        process.exitCode = 1;
+        return;
+    }
     const address = server.address();
-    console.log(`API listening on port ${typeof address === 'object' ? address.port : port}; data source: ${options.source}`);
+    const poolMax=options.databaseDiagnostics?.().max;
+    console.log(`API listening on port ${address && typeof address === 'object' ? address.port : port}; data source: ${options.source}${poolMax ? `; DB pool max: ${poolMax}` : ''}`);
 });

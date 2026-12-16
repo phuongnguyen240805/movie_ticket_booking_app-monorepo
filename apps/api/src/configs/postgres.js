@@ -5,7 +5,9 @@ export function createPool(env = process.env) {
     let uri;
     try {uri=new URL(env.DATABASE_URL);} catch {throw new Error('Invalid DATABASE_URL format');}
     if(!['postgres:','postgresql:'].includes(uri.protocol)||!uri.hostname)throw new Error('DATABASE_URL must be a PostgreSQL connection URI');
-    const max=Number(env.DB_POOL_MAX||5);
+    // Admin pages aggregate catalog data; allow enough concurrent mobile/web reads
+    // for Supabase's session pooler while keeping the upper bound explicit.
+    const max=Number(env.DB_POOL_MAX||10);
     if(!Number.isInteger(max)||max<1||max>20)throw new Error('DB_POOL_MAX must be an integer between 1 and 20');
     const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(uri.hostname);
     // Do not let URL sslmode silently override certificate verification.

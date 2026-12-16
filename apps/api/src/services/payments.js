@@ -14,14 +14,28 @@ export function createPayments(repository, stripe, webUrl) {
     const url=new URL(webUrl);
     if(!['https:','http:'].includes(url.protocol)||url.username||url.password||
        (url.protocol==='http:'&&!['localhost','127.0.0.1'].includes(url.hostname))) throw new Error('WEB_APP_URL must be a trusted HTTPS origin');
-    const returnUrl=new URL('/my-bookings',url).toString();
-    async function checkout(id) {
+    const webReturnUrl=new URL('/my-bookings',url).toString();
+    function mobileReturnUrl(value, status) {
+        if (value === undefined) return null;
+        let target;
+        try { target = new URL(value); } catch { throw new AppError(400,'INVALID_RETURN_URL','Invalid mobile return URL'); }
+        const expoGo = target.protocol === 'exp:' && target.pathname.endsWith('/--/payment-return');
+        const nativeApp = target.protocol === 'moviebooking:' && (target.hostname === 'payment-return' || target.pathname === '/payment-return');
+        if ((!expoGo && !nativeApp) || target.username || target.password || target.hash || target.search) {
+            throw new AppError(400,'INVALID_RETURN_URL','Mobile return URL must point to this app payment-return screen');
+        }
+        return `${target.protocol}//${target.host}${target.pathname}?checkout=${status}`;
+    }
+    async function checkout(id, { returnUrl } = {}) {
         const row=await repository.checkoutRecord(id);
         if(!row||row.status!=='pending') throw new AppError(409,'BOOKING_CLOSED','Booking is no longer pending');
         if(row.stripe_session_id)return stripe.checkout.sessions.retrieve(row.stripe_session_id);
         // Stable parameters + key recover an ambiguous network timeout without creating a second charge.
+        const mobileSuccessUrl=mobileReturnUrl(returnUrl,'success');
+        const mobileCancelUrl=mobileReturnUrl(returnUrl,'cancelled');
         const session=await stripe.checkout.sessions.create({
-            success_url:returnUrl,cancel_url:returnUrl,mode:'payment',
+            success_url:mobileSuccessUrl ? `${mobileSuccessUrl}&session_id={CHECKOUT_SESSION_ID}` : `${webReturnUrl}?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url:mobileCancelUrl || `${webReturnUrl}?checkout=cancelled`,mode:'payment',
             line_items:[{price_data:{currency:row.currency,unit_amount:Number(row.amount_minor),product_data:{name:'Movie booking'}},quantity:1}],
             metadata:{bookingId:id},expires_at:Math.floor(new Date(row.hold_expires_at).getTime()/1000),
         },{idempotencyKey:`checkout:${id}`});
@@ -30,6 +44,21 @@ export function createPayments(repository, stripe, webUrl) {
     }
     return {
         checkout,
+        async reconcilePendingBookings(userId) {
+            const pending=await repository.pendingCheckoutSessions(userId);
+            for(const booking of pending) {
+                try {
+                    const session=await stripe.checkout.sessions.retrieve(booking.stripe_session_id);
+                    if(session.payment_status==='paid') {
+                        await repository.settlePayment(`booking-refresh:${session.id}`,session);
+                    }
+                } catch(error) {
+                    // A temporary Stripe failure must not prevent the user from seeing
+                    // their bookings; the next refresh or webhook can reconcile it.
+                    console.error('Stripe booking reconciliation failed',error.code||error.name);
+                }
+            }
+        },
         async expire(id) {
             const row=await repository.checkoutRecord(id);
             if(!row||row.status!=='pending'||new Date(row.hold_expires_at)>new Date())return;

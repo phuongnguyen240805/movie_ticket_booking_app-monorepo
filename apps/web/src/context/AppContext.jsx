@@ -33,29 +33,45 @@ function AppProvider({ children }) {
     // ======================= USER API (/api/user) ==============================
     const [favoriteMovies, setFavoriteMovies] = useState([]);
     const [bookings, setBookings] = useState([]);
+    const [bookingsLoading, setBookingsLoading] = useState(true);
 
     // ===================== URL pay ================================
 
     const [isLoading, setIsLoading] = useState(true);
-    const { user } = useUser();
+    const { user, isLoaded: isUserLoaded } = useUser();
     const { getToken } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
 
     useEffect(() => {
         if (user) {
-            // ======================= ADMIN API (/api/admin) ==============================
+            setBookingsLoading(true);
+            // Check admin access for every signed-in user, but load admin-only data
+            // only after the API confirms the role.
             fetchIsAdmin({ getToken, setIsAdmin, navigate, location, routesConfig });
-            fetchDashboardData({ getToken, setDashboardData, setIsLoading, });
-            getAllShows({ getToken, setListShows, setIsLoading });
-            getAllBookings({ getToken, setListBookings, setIsLoading });
             // ======================= USER API (/api/user) ==============================
             fetchFavoriteMovies({ getToken, setFavoriteMovies });
-            getMyBookings({ getToken, setBookings });
+            getMyBookings({ getToken, setBookings, setBookingsLoading });
             // ======================= SHOW API (/api/show) ==============================
             fetchNowPlayingMovies({ getToken, setNowPlayingMovies });
+        } else if (isUserLoaded) {
+            setIsAdmin(false);
+            setBookings([]);
+            setBookingsLoading(false);
         }
-    }, [user, navigate]);
+    }, [user, isUserLoaded, getToken, navigate]);
+
+    useEffect(() => {
+        if (!user || !isAdmin) {
+            setDashboardData({});
+            setListShows([]);
+            setListBookings([]);
+            return;
+        }
+        fetchDashboardData({ getToken, setDashboardData, setIsLoading });
+        getAllShows({ getToken, setListShows, setIsLoading });
+        getAllBookings({ getToken, setListBookings, setIsLoading });
+    }, [user, isAdmin, getToken]);
 
     useEffect(() => {
         reloadShows();
@@ -67,7 +83,7 @@ function AppProvider({ children }) {
         // show routes
         shows, nowPlayingMovies, showsLoading, showsError, reloadShows,
         // user routes 
-        favoriteMovies, bookings,
+        favoriteMovies, bookings, bookingsLoading,
         // generate
         axios, user, isLoading, image_base_url, trailer_base_url, getToken, navigate,
         setFavoriteMovies, 

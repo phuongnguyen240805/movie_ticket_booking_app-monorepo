@@ -2,6 +2,7 @@ import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { AppError, minorUnits } from '../repositories/postgres.js';
 import { convertVNTimeToUTC, toVNDateTime } from '../libs/dateHelper.js';
+import { createBookingReceipt } from '../utils/bookingReceipt.js';
 
 export function createRoutes(repository,{payments,tmdb,authorize}) {
     const router=express.Router();
@@ -42,8 +43,9 @@ export function createRoutes(repository,{payments,tmdb,authorize}) {
         }
         let movie=await repository.getMovie(String(movieId));
         if(!movie){const [details,credits]=await Promise.all([tmdb.get(`/movie/${movieId}`),tmdb.get(`/movie/${movieId}/credits`)]);movie={...details.data,_id:String(movieId),casts:credits.data.cast};}
-        await repository.addShows(movie,dates,showPrice);
-        res.json({success:true,message:'Show Added successfully.'});
+        const added=await repository.addShows(movie,dates,showPrice);
+        if(!added)throw new AppError(409,'SHOW_ALREADY_SCHEDULED','These showtimes already exist; choose another date or time.');
+        res.json({success:true,message:`Added ${added} showtime${added===1?'':'s'}.`});
     }));
     router.get('/show/:movieId',details);
     router.get('/v2/movies/:movieId',details);
@@ -56,12 +58,40 @@ export function createRoutes(repository,{payments,tmdb,authorize}) {
     const booking=run(async(req,res)=>{
         const key=req.get('Idempotency-Key')||(req.path==='/booking/create'?randomUUID():undefined);
         const item=await repository.reserve(req.actor.userId,req.body.showId,req.body.selectedSeats,key);
-        const session=await payments.checkout(item._id);
+        const session=await payments.checkout(item._id,{returnUrl:req.body.returnUrl});
         if(session.status!=='open'||typeof session.url!=='string')throw new AppError(409,'CHECKOUT_CLOSED','Checkout is closed; refresh your bookings');
         res.json({success:true,message:'Booking created successfully',bookingId:item._id,holdExpiresAt:item.holdExpiresAt,checkoutUrl:session.url});
     });
     router.post(['/booking/create','/v2/bookings'],auth(false),booking);
-    router.get(['/user/bookings','/v2/me/bookings'],auth(false),run(async(req,res)=>res.json({success:true,bookings:await repository.listBookings(req.actor.userId)})));
+    router.get(['/user/bookings','/v2/me/bookings'],auth(false),run(async(req,res)=>{
+        const bookings=await repository.listBookings(req.actor.userId);
+        // Stripe is a fallback reconciliation path; webhook delivery is the primary
+        // payment signal. Never hold the bookings page open while making serial
+        // network requests to Stripe for every pending booking.
+        res.json({success:true,bookings});
+        void payments.reconcilePendingBookings(req.actor.userId).catch(error=>
+            console.error('Background booking reconciliation failed',error.code||error.name));
+    }));
+    router.get('/v2/me/bookings/:bookingId/receipt/base64',auth(false),run(async(req,res)=>{
+        const receipt=await repository.paidReceipt(req.params.bookingId,req.actor.userId);
+        if(!receipt)throw new AppError(404,'RECEIPT_NOT_FOUND','Paid receipt not found');
+        const {pdf}=createBookingReceipt(receipt.booking,receipt.recipient);
+        res.set('Cache-Control','private, no-store').json({
+            success:true,
+            filename:`receipt-${receipt.booking._id}.pdf`,
+            contentBase64:pdf.toString('base64'),
+        });
+    }));
+    router.get('/v2/me/bookings/:bookingId/receipt',auth(false),run(async(req,res)=>{
+        const receipt=await repository.paidReceipt(req.params.bookingId,req.actor.userId);
+        if(!receipt)throw new AppError(404,'RECEIPT_NOT_FOUND','Paid receipt not found');
+        const {pdf}=createBookingReceipt(receipt.booking,receipt.recipient);
+        res.set({
+            'Content-Type':'application/pdf',
+            'Content-Disposition':`attachment; filename="receipt-${receipt.booking._id}.pdf"`,
+            'Cache-Control':'private, no-store',
+        }).send(pdf);
+    }));
     router.get(['/user/favorites','/v2/me/favorites'],auth(false),run(async(req,res)=>res.json({success:true,movies:await repository.favorites(req.actor.userId)})));
     router.post('/user/update-favorite',auth(false),run(async(req,res)=>{
         const result=await repository.setFavorite(req.actor.userId,req.body.movieId);
